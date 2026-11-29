@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>codename trashtalk: cards agaisnt the whole fucking world</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --fg: #e0e0e0;
+      --muted: #777777;
+      --border: #2e2e2e;
+      --border-focus: #ffffff;
+      --accent: #ffffff;
+      --disabled-fg: #4a4a4a;
+      --disabled-border: #1f1f1f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: ui-monospace, "SF Mono", "Cascadia Code", "Liberation Mono", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    header {
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+      color: var(--accent);
+      text-transform: lowercase;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+
+    .checklist {
+      list-style: none;
+      margin-bottom: 32px;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .checklist-item input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border: 1px solid var(--muted);
+      background: transparent;
+      margin-top: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checklist-item input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .checklist-item input[type="checkbox"]:checked::after {
+      content: "";
+      display: block;
+      width: 4px;
+      height: 8px;
+      border: solid #000;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      margin: 1px auto 0 5px;
+    }
+
+    .checklist-item label {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    a.doc-link {
+      color: var(--fg);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    a.doc-link:hover {
+      background: var(--fg);
+      color: var(--bg);
+      text-decoration: none;
+    }
+
+    .download-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .download-btn {
+      display: block;
+      text-align: center;
+      padding: 12px 16px;
+      border: 1px solid var(--border-focus);
+      background: transparent;
+      color: var(--fg);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .download-btn:not(.disabled):hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .download-btn.disabled {
+      border-color: var(--disabled-border);
+      color: var(--disabled-fg);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    /* Modal / Document Viewer */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      padding: 24px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-window {
+      background: var(--bg);
+      border: 1px solid var(--border-focus);
+      width: 100%;
+      max-width: 680px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .modal-close-btn:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--fg);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>codename trashtalk: cards agaisnt the whole fucking world</h1>
+      <p class="subtitle">playtest 1: alpha 0.1.0</p>
+    </header>
+
+    <div class="section-title">Requirements & Disclosures</div>
+
+    <ul class="checklist">
+      <li class="checklist-item">
+        <input type="checkbox" id="check-privacy" class="req-check">
+        <label for="check-privacy">
+          I agree to the <a href="#privacy" class="doc-link" data-doc="privacy">Privacy Policy</a>
+        </label>
+      </li>
+      <li class="checklist-item">
+        <input type="checkbox" id="check-nonconcurrence" class="req-check">
+        <label for="check-nonconcurrence">
+          I agree to the <a href="#nonconcurrence" class="doc-link" data-doc="nonconcurrence">Non-Concurrence Disclosure</a>
+        </label>
+      </li>
+      <li class="checklist-item">
+        <input type="checkbox" id="check-license" class="req-check">
+        <label for="check-license">
+          I agree to the <a href="#license" class="doc-link" data-doc="license">License Agreement</a>
+        </label>
+      </li>
+    </ul>
+
+    <div class="section-title">Download Binaries</div>
+
+    <div class="download-controls">
+      <a id="dl-windows" class="download-btn disabled" href="#" aria-disabled="true">
+        Download for Windows (.zip)
+      </a>
+      <a id="dl-linux" class="download-btn disabled" href="#" aria-disabled="true">
+        Download for Linux (.zip)
+      </a>
+    </div>
+
+    <div id="status-hint" class="status-text">
+      Accept all three terms above to unlock build downloads.
+    </div>
+  </div>
+
+  <!-- Document Viewer Modal -->
+  <div id="doc-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-window">
+      <div class="modal-header">
+        <span id="modal-title" class="modal-title">Document</span>
+        <button id="modal-close" class="modal-close-btn" type="button">[ESC / Close]</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Configuration: GitHub Release download URLs
+     */
+    const RELEASE_CONFIG = {
+      windowsUrl: "https://github.com/Sadmug/trashtalk_dl/releases/download/v0.1.0-alpha/TrashTalk-windows.zip",
+      linuxUrl: "https://github.com/Sadmug/trashtalk_dl/releases/download/v0.1.0-alpha/TrashTalk-linux.zip"
+    };
+
+    /**
+     * Legal Document Texts
+     */
+        const DOCUMENTS = {
+      privacy: {
+        title: "PRIVACY POLICY // PLAYTEST 1",
+        text: `# Privacy Policy for TrashTalk
+
+**Effective Date:** November 2026  
+**Developer:** Jugurtha (Sadmug) Sadeg  
+**Contact:** jugurthasadeg@gmail.com  
+**Jurisdiction:** Algeria  
+
+---
+
+> **Plain English Summary:**  
+> *TrashTalk* does not spy on you. We have a strict **zero-telemetry** policy: no tracking SDKs, no behavioral surveillance, and no data sales. Multiplayer connects directly between players (Peer-to-Peer), meaning IP addresses are used only in computer memory to keep your match running and are never sent to a master tracking server. Player profiles live solely on your hard drive. During organized playtests, the developer may record gameplay for bug fixing and promotional trailers.
+
+---
+
+### 1. Strict Zero-Telemetry Architecture
+*TrashTalk* is built around digital privacy and local software independence:
+- **No Analytics SDKs:** The game client contains zero telemetry libraries, crash reporting trackers (e.g., Sentry, Unity Analytics, Google Analytics), or behavioral monitoring tools.
+- **No Usage Harvesting:** We do not track how long you play, which cards you pick, your win/loss statistics, or your hardware specs.
+- **No Third-Party Brokers:** We never harvest, broker, share, or sell personal data.
+
+### 2. Peer-to-Peer (P2P) Multiplayer & IP Addresses
+*TrashTalk* utilizes a direct **Peer-to-Peer (P2P)** networking model rather than centralized relay servers:
+- **Direct Connection:** When you host or join a game lobby via Direct IP, a direct socket connection is established between your computer and the host's machine.
+- **In-Memory Networking Only:** To route game state packets (card plays, sentence completions, votes), your public IP address and chosen in-game display name are held **strictly in volatile memory (RAM)** by the participating computers for the duration of the match.
+- **No Central Logging:** Jugurtha (Sadmug) Sadeg does not host a centralized database logging session histories, IP addresses, or multiplayer traffic. When a game session closes, the network connection terminates completely.
+
+*Security Notice:* As with any classic Direct IP multiplayer game, joining a host exposes your IP address to that host and connected peers. We advise playing with friends you trust or using a Virtual Private Network (VPN) if you wish to mask your network location.
+
+### 3. Organized Playtest Session Recordings
+To facilitate development, balance evaluation, and promotional material during the Pre-Alpha:
+- **Developer Recordings:** During scheduled playtest sessions organized by the Developer, the Developer may record the screen, in-game actions, text chat, player nicknames, and associated Discord/voice channels.
+- **Purpose:** These recordings are used solely to analyze UI/UX clarity, diagnose desynchronization bugs, evaluate card balance, and produce game trailers or social media updates.
+- **Player Choice:** If you do not wish your voice or real-time gameplay to be captured in promotional materials, you may participate using private peer lobbies, adjust your display name to a generic handle, or mute your microphone during recorded sessions.
+
+### 4. Local File Storage Only
+All player configurations, custom cosmetics, and options are stored locally on your own computer:
+- **Storage Path:** Save data is written locally (e.g., \`user://profile.json\` or your platform's application data folder: \`%APPDATA%/TrashTalk\` on Windows or \`~/.local/share/TrashTalk\` on Linux).
+- **Player Sovereignty:** This file is completely under your control. You may inspect, modify, or erase it at any time. We keep no cloud backups or remote copies.
+
+### 5. Voluntary Direct Inquiries
+If you reach out directly via email (\`jugurthasadeg@gmail.com\`) or our community channels with bug reports or questions:
+- Your contact information is used strictly to communicate with you regarding your inquiry.
+- We will never subscribe you to marketing emails or newsletters without your explicit consent.
+
+### 6. Children's Privacy
+Because *TrashTalk* does not collect, retain, or transmit personal data to an external server, our software does not knowingly harvest personal information from children under 13 (or under 16 in the European Economic Area).
+
+### 7. Contact & Data Subject Rights
+For any questions regarding this Privacy Policy or our software architecture, contact:  
+**Jugurtha (Sadmug) Sadeg**  
+Email: **jugurthasadeg@gmail.com**
+`
+      },
+      nonconcurrence: {
+        title: "NON-CONCURRENCE DISCLOSURE & NDA // PLAYTEST 1",
+        text: `# TrashTalk — Non-Concurrency & Playtest Non-Disclosure Agreement (NDA)
+
+**Applicability:** Mandatory for all closed playtest participants.  
+**Discloser / Developer:** Jugurtha (Sadmug) Sadeg  
+**Recipient / Tester:** You, as an authorized playtest participant  
+**Contact:** jugurthasadeg@gmail.com  
+**Jurisdiction:** Algeria  
+
+---
+
+> **Plain English Summary:**  
+> You are being trusted with early access to an unreleased game. Keep unannounced features, preview decks, and internal discussions confidential. While the developer may record official sessions for development and promotion, testers may not stream or publish footage publicly without permission. You also agree not to copy *TrashTalk*'s unique sentence-building card mechanics to build a competing card game while our game is in development.
+
+---
+
+### 1. Confidential Information
+"Confidential Information" encompasses all proprietary, non-public materials disclosed by Jugurtha (Sadmug) Sadeg regarding *TrashTalk*, including:
+- Closed pre-alpha binaries, private download links, patch builds, and engine files.
+- Unannounced cards, modifier systems, deck archetypes, and gameplay rulesets.
+- Bug trackers, roadmap plans, balance spreadsheets, design documents, and private Discord discussions.
+
+### 2. Confidentiality & Media Restrictions
+1. **General Secrecy:** The Recipient agrees to safeguard Confidential Information with reasonable care and prevent unauthorized disclosure or public dissemination.
+2. **Public Streaming & Video Embargo:** You agree **not** to publicly stream, broadcast, record, screenshot, or upload footage of closed pre-alpha builds to YouTube, Twitch, TikTok, Kick, Reddit, or any public platform unless granted explicit written authorization (e.g., an official "Content Creator Pass" or authorized public playtest event) by Jugurtha (Sadmug) Sadeg.
+3. **Developer Recording Exception:** Section 2 does not limit the Developer's right to record official playtest sessions or release gameplay previews and trailers featuring test sessions in accordance with the EULA.
+
+### 3. Non-Concurrency & Mechanical Protection
+*TrashTalk* centers around a novel, proprietary combination of core party game mechanics, specifically:
+- Interactive sentence-tree synthesis featuring socketed / syntactic card placement;
+- Dynamic modifier cards affecting vote parameters, prompt win-conditions, or card values; and
+- Blind voting / party adjudication mechanics tailored for synchronous peer-to-peer gameplay.
+
+**Covenant Not to Clone / Compete:**  
+In consideration of receiving early confidential access to the software and proprietary mechanics, the Recipient agrees that during the playtest period and until **either the official public commercial launch of *TrashTalk* or eighteen (18) months from your initial playtest access date (whichever occurs first)**, the Recipient will **not**:
+1. Design, program, release, publish, or commercially assist in creating a digital or tabletop card game that substantially clones or replicates this specific combination of sentence-tree socketing and modifier voting loop mechanics.
+2. Share proprietary architectural logic, balance formulas, or ruleset specifications of *TrashTalk* with competing game studios or commercial development teams.
+
+*(This clause does not restrict the Recipient from developing unrelated party, word, or trivia games that do not reproduce the specific structural mechanics of TrashTalk).*
+
+### 4. Permitted Communication
+Testers may freely discuss feedback, balance, and bugs within designated private playtest channels (e.g., restricted Discord roles or direct developer correspondence).
+
+### 5. Remedies & Enforcement
+Any violation of this Agreement risks immediate, irreparable harm to the project. Jugurtha (Sadmug) Sadeg shall be entitled to immediate injunctive relief, revocation of all playtest licenses, ban from future studio releases, and pursuit of all remedies available under the laws of Algeria.
+`
+      },
+      license: {
+        title: "PRE-ALPHA TESTER LICENSE & EULA // PLAYTEST 1",
+        text: `# TrashTalk — Pre-Alpha Tester License & End User License Agreement (EULA)
+
+**Last Updated:** November 2026  
+**Game Version:** Closed Pre-Alpha Build  
+**Developer:** Jugurtha (Sadmug) Sadeg ("Developer", "we", "us")  
+**Contact:** jugurthasadeg@gmail.com  
+**Jurisdiction:** Algeria  
+
+---
+
+> **Plain English Summary:**  
+> This build of *TrashTalk* is an unfinished, confidential test version created by Jugurtha (Sadmug) Sadeg. You may install and play it strictly for testing. Do not redistribute the game files, decompile the code, or rip the assets. Expect bugs and crashes. By participating in organized playtests, you acknowledge that the developer may record gameplay sessions for debugging, balancing, and promotional teasers, and that any suggestions you provide can be used freely to improve the game.
+
+---
+
+### 1. Limited Evaluation License
+Subject to your continuous compliance with this Agreement, Jugurtha (Sadmug) Sadeg grants you a personal, non-exclusive, non-transferable, non-sublicensable, and revocable license to install and run the pre-alpha client binary of *TrashTalk* solely for personal evaluation, testing, and feedback.
+
+All rights, titles, and interests in *TrashTalk* not expressly granted herein are strictly reserved by the Developer.
+
+### 2. License Restrictions
+You agree that you will **not**, directly or indirectly:
+- **Redistribute:** Upload, mirror, share, resell, rent, sublicense, or publicly host the game client, binaries, installer, or data packages (\`.pck\`, scripts, assets).
+- **Reverse Engineer:** Decompile, disassemble, unpack, extract game archives, inspect bytecode, or attempt to derive source code from the client binaries.
+- **Extract Assets:** Copy, extract, adapt, or reuse card illustrations, UI elements, audio, card copy/text, or fonts for any personal, commercial, or third-party project.
+- **Exploit or Monetize:** Charge fees for access to the pre-alpha or incorporate the client into any paid service or bundle.
+
+### 3. Playtest Session Recordings & Media Rights
+To evaluate game balance, user experience, UI readability, and netcode stability, the Developer may record, capture, or stream scheduled playtest sessions:
+1. **Consent to Recording:** By participating in developer-hosted or coordinated playtest lobbies, you acknowledge and consent that the Developer may capture gameplay footage, in-game text/chat, player nicknames, and associated voice audio (if interacting over designated playtest voice channels).
+2. **Permitted Use of Recordings:** The Developer may use these recordings internally for bug triage, usability review, and game balance, and externally in edited gameplay trailers, development vlogs, teasers, social media announcements, or crowdfunding/storefront promotional materials without compensation or royalty obligations to participants.
+
+### 4. Feedback & Unsolicited Contributions
+We encourage active feedback, balance recommendations, card suggestions, and bug reports ("Feedback"). By submitting Feedback through Discord, email, surveys, or GitHub issue trackers, you agree that:
+1. You grant Jugurtha (Sadmug) Sadeg a perpetual, irrevocable, worldwide, royalty-free, fully transferable, and sublicensable license to utilize, modify, integrate, commercialize, and publish the Feedback in *TrashTalk* or future titles without requirement of payment, royalties, or attribution.
+2. You warrant that all Feedback is original to you and does not infringe on third-party intellectual property rights.
+
+### 5. Pre-Alpha State & "AS-IS" Disclaimer
+You expressly acknowledge that *TrashTalk* is an experimental Pre-Alpha build:
+- The software will experience game-breaking bugs, incomplete features, desyncs, performance dips, and unexpected crashes.
+- Local configuration files and profile data stored on your system may be reset, altered, or corrupted across updates.
+- **NO WARRANTY:** TO THE FULLEST EXTENT PERMITTED BY LAW, THIS SOFTWARE IS PROVIDED **"AS IS"** AND **"AS AVAILABLE"**, WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+### 6. Limitation of Liability
+UNDER NO CIRCUMSTANCES SHALL JUGURTHA (SADMUG) SADEG BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES (INCLUDING HARDWARE INSTABILITY, DATA LOSS, OR SYSTEM CRASHES) ARISING OUT OF OR IN CONNECTION WITH RUNNING OR FAILING TO RUN THIS PRE-ALPHA SOFTWARE.
+
+### 7. Termination
+This license is effective until terminated. The Developer reserves the right to revoke playtest privileges or discontinue testing at any time without notice. Upon termination, you must delete the client binaries and associated playtest files from your local storage.
+
+### 8. Governing Law
+This Agreement shall be governed by and construed in accordance with the laws of the People's Democratic Republic of Algeria, without regard to its conflict of law principles.
+`
+      }
+    };
+
+    // DOM Elements
+    const checkboxes = document.querySelectorAll('.req-check');
+    const dlWindows = document.getElementById('dl-windows');
+    const dlLinux = document.getElementById('dl-linux');
+    const statusHint = document.getElementById('status-hint');
+
+    const modal = document.getElementById('doc-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalClose = document.getElementById('modal-close');
+    const docLinks = document.querySelectorAll('.doc-link');
+
+    // Update download button state
+    function updateDownloadState() {
+      const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+
+      if (allChecked) {
+        dlWindows.classList.remove('disabled');
+        dlWindows.setAttribute('href', RELEASE_CONFIG.windowsUrl);
+        dlWindows.setAttribute('download', '');
+        dlWindows.removeAttribute('aria-disabled');
+
+        dlLinux.classList.remove('disabled');
+        dlLinux.setAttribute('href', RELEASE_CONFIG.linuxUrl);
+        dlLinux.setAttribute('download', '');
+        dlLinux.removeAttribute('aria-disabled');
+
+        statusHint.textContent = "All terms accepted. Binaries ready for download.";
+        statusHint.style.color = "#a0a0a0";
+      } else {
+        dlWindows.classList.add('disabled');
+        dlWindows.removeAttribute('href');
+        dlWindows.removeAttribute('download');
+        dlWindows.setAttribute('aria-disabled', 'true');
+
+        dlLinux.classList.add('disabled');
+        dlLinux.removeAttribute('href');
+        dlLinux.removeAttribute('download');
+        dlLinux.setAttribute('aria-disabled', 'true');
+
+        statusHint.textContent = "Accept all three terms above to unlock build downloads.";
+        statusHint.style.color = "var(--muted)";
+      }
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener('change', updateDownloadState));
+
+    // Modal Document Viewer
+    function openModal(docKey) {
+      const doc = DOCUMENTS[docKey];
+      if (!doc) return;
+
+      modalTitle.textContent = doc.title;
+      modalBody.textContent = doc.text;
+      modal.classList.add('active');
+      modal.setAttribute('aria-hidden', 'false');
+      modalClose.focus();
+    }
+
+    function closeModal() {
+      modal.classList.remove('active');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    docLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const docKey = link.getAttribute('data-doc');
+        openModal(docKey);
+      });
+    });
+
+    modalClose.addEventListener('click', closeModal);
+
+    // Close on backdrop click
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+
+    // Close on Escape key
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('active')) {
+        closeModal();
+      }
+    });
+
+    // Initial check
+    updateDownloadState();
+  </script>
+</body>
+</html>
